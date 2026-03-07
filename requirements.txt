@@ -1,5 +1,8 @@
-﻿streamlit
+streamlit
 tensorflow
 numpy
 pandas
 Pillow
+matplotlib
+scikit-learn
+opencv-python-headless
