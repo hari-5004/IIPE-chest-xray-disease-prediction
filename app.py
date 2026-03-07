@@ -32,6 +32,7 @@ BASE_DIR = os.path.dirname(__file__)
 
 MODEL_CANDIDATES = [
     os.path.join(BASE_DIR, "models", "densenet121_weights.h5"),
+    os.path.join(BASE_DIR, "models", "Dense_net_b1_trained_weights.h5"),
 ]
 
 IMG_SIZE = (224, 224)
@@ -47,26 +48,37 @@ def load_model() -> Tuple[tf.keras.Model, str]:
             "No model file found in models/. Expected one of: " + ", ".join(MODEL_CANDIDATES)
         )
 
-    # Try loading as a full serialized model.
+    # Try loading as a full serialized model first.
     try:
         full_model = tf.keras.models.load_model(model_path, compile=False)
         return full_model, model_path
-    except Exception:
+    except Exception as full_model_error:
         pass
 
-    # Fallback: build architecture and load weights.
+    # Fallback: build architecture and load weight-only file.
+    # The provided .h5 stores top-level layers as:
+    # densenet121 -> global_average_pooling2d_2 -> dense_2
+    inputs = tf.keras.Input(shape=(IMG_SIZE[0], IMG_SIZE[1], 3), name="input_1")
     base = tf.keras.applications.DenseNet121(
         include_top=False,
         weights=None,
         input_shape=(IMG_SIZE[0], IMG_SIZE[1], 3),
+        name="densenet121",
     )
+    x = base(inputs)
+    x = tf.keras.layers.GlobalAveragePooling2D(name="global_average_pooling2d_2")(x)
+    output = tf.keras.layers.Dense(len(CLASS_NAMES), activation="sigmoid", name="dense_2")(x)
+    model = tf.keras.Model(inputs=inputs, outputs=output)
 
-    x = tf.keras.layers.GlobalAveragePooling2D()(base.output)
-    output = tf.keras.layers.Dense(len(CLASS_NAMES), activation="sigmoid")(x)
-    model = tf.keras.Model(inputs=base.input, outputs=output)
-
-    model.load_weights(model_path)
-    return model, model_path
+    try:
+        model.load_weights(model_path)
+        return model, model_path
+    except Exception as weights_error:
+        raise RuntimeError(
+            f"Unable to load model from '{model_path}'. "
+            f"Full-model load error: {full_model_error}. "
+            f"Weight-only load error: {weights_error}."
+        ) from weights_error
 
 
 def preprocess_image(uploaded_image: Image.Image) -> np.ndarray:
