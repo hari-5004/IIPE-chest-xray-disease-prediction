@@ -1,4 +1,5 @@
-﻿import os
+import os
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 from typing import Tuple
 
 import numpy as np
@@ -6,6 +7,7 @@ import pandas as pd
 import streamlit as st
 from PIL import Image
 import tensorflow as tf
+from tensorflow.keras.applications import DenseNet121
 from tensorflow.keras.applications.densenet import preprocess_input
 
 
@@ -26,9 +28,10 @@ CLASS_NAMES = [
     "Consolidation",
 ]
 
+BASE_DIR = os.path.dirname(__file__)
+
 MODEL_CANDIDATES = [
-    "models/densenet121_weights.h5",
-    "models/Dense_net_b1_trained_weights.h5",
+    os.path.join(BASE_DIR, "models", "densenet121_weights.h5"),
 ]
 
 IMG_SIZE = (224, 224)
